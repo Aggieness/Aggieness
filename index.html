@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aggieness, a field guide to Agnes Ko</title>
+  <meta name="description" content="Agnes Ko studies computer science and philosophy at Bowdoin. This is a map of what she is curious about, drawn as a tree.">
+
+  <!--
+    FONTS (loaded from Google Fonts; the page still works offline with fallbacks)
+      Bellota / Bellota Text  titles and reading text ("bellota" is Spanish for acorn)
+      Architects Daughter     blueprint lettering: title block, callouts, route labels
+      Nanum Pen Script        handwritten margin notes
+    To change a font, edit this link and the font variables at the top of styles.css.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Bellota:wght@700&family=Bellota+Text:ital,wght@0,400;0,700;1,400&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- Shared SVG filter: gives each little piece of an illustration its own paper shadow. -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="piece" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0.6" dy="1.6" stdDeviation="0.9" flood-color="#10302f" flood-opacity="0.38"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- ============ THE PANNABLE CANVAS ============
+       Layers are stacked in this order, back to front.
+       Almost everything inside is filled in by script.js from the
+       lists at the top of that file, so edit text there, not here. -->
+  <main class="viewport" id="viewport" aria-label="Map of the tree. Drag, scroll or use the arrow keys to move around.">
+    <div class="sheet" id="sheet">
+      <canvas class="sky sky--day"   id="sky-day"   aria-hidden="true"></canvas>
+      <canvas class="sky sky--night" id="sky-night" aria-hidden="true"></canvas>
+      <div class="grid" aria-hidden="true"></div>
+
+      <div class="tree" id="tree" aria-hidden="true"></div>
+
+      <!-- The title is painted straight on the sky. Move it with left/top in styles.css (.masthead). -->
+      <header class="masthead">
+        <h1>Aggieness</h1>
+        <p>Agnes Ko, playful conscientious explorer</p>
+      </header>
+
+      <svg class="wires" id="wires" aria-hidden="true" focusable="false"></svg>
+      <div class="hangers"  id="hangers"></div>
+      <div class="nodes"    id="nodes"></div>
+      <div class="callouts" id="callouts" aria-hidden="true"></div>
+      <div class="critters" id="critters" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <!-- ============ FIXED INTERFACE ============ -->
+
+  <!-- Top left: Field Guide -->
+  <div class="guide">
+    <button class="paper button" id="guide-toggle" type="button" aria-expanded="false" aria-controls="guide-panel">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5c4-1.6 7-1 9 1 2-2 5-2.6 9-1v14c-4-1.6-7-1-9 1-2-2-5-2.6-9-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v14" stroke="currentColor" stroke-width="1.8"/></svg>
+      Field Guide
+    </button>
+    <nav class="paper guide__panel" id="guide-panel" aria-label="Field Guide" hidden>
+      <ul id="guide-list"></ul>
+    </nav>
+  </div>
+
+  <!-- Top right: Daylight Sketchbook / Night Blueprint -->
+  <button class="paper button button--round dodge" id="theme-toggle" type="button" aria-label="Switch to Night Blueprint">
+    <svg class="icon-sun" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#dda83a" d="M24 3l4 8 7-5 1 9 9 0-4 8 6 5-8 3 1 9-8-3-4 8-5-7-8 4 0-9-9-1 5-7-6-6 9-2-1-9 8 3z"/>
+      <path fill="#f3cf72" d="M24 14c6 0 10 5 9.5 10.5S29 34 23.5 33.5 14 29 14.5 23.5 18 14 24 14z"/>
+    </svg>
+    <svg class="icon-moon" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#e9efd9" d="M30 5C18 5 9 14 10 26c1 11 11 18 21 17 4-.5 8-2.5 10-5-9 1-17-5-18-14-1-8 3-15 7-19z"/>
+      <circle cx="17" cy="24" r="2" fill="#cdd8bd"/><circle cx="21" cy="34" r="2.6" fill="#cdd8bd"/>
+    </svg>
+  </button>
+
+  <!-- Bottom left: acorn counter -->
+  <section class="paper acorns" id="acorns" aria-label="Acorn counter">
+    <div class="acorns__row">
+      <span class="acorns__slots" id="acorn-slots" aria-hidden="true"></span>
+      <strong id="acorn-count">0 acorns</strong>
+    </div>
+    <p id="acorn-hint"></p>
+    <button class="button button--gold" id="bonus-open" type="button" hidden>Open bonus artifact</button>
+  </section>
+
+  <!-- Bottom right: architectural title block. X and Y follow the mouse. -->
+  <aside class="title-block dodge" aria-label="Drawing title block">
+    <div class="title-block__name">AGGIENESS</div>
+    <div class="title-block__sheet">DRAWN BY A. KO</div>
+    <div class="title-block__axis">X <span id="coord-x">1200</span></div>
+    <div class="title-block__axis">Y <span id="coord-y">0900</span></div>
+    <div class="title-block__status" id="status"></div>
+  </aside>
+
+  <p class="hint" id="hint">Drag the paper to look around</p>
+
+  <!-- Side drawer. script.js fills it whenever a node is opened. -->
+  <aside class="drawer" id="drawer" role="dialog" aria-labelledby="drawer-title" inert>
+    <div class="drawer__paper">
+      <button class="button button--close" id="drawer-close" type="button">Close</button>
+      <div class="drawer__scroll" id="drawer-body"></div>
+    </div>
+  </aside>
+
+  <!-- Bonus artifact. Opens once enough acorns are collected. -->
+  <dialog class="bonus" id="bonus" aria-labelledby="bonus-title">
+    <div class="paper bonus__paper">
+      <h2 id="bonus-title"></h2>
+      <p id="bonus-text"></p>
+      <div class="timelapse timelapse--large" id="bonus-stage"></div>
+      <div class="bonus__actions">
+        <button class="button button--teal" id="bonus-replay" type="button">Draw it again</button>
+        <button class="button button--plain" id="bonus-close" type="button">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="visually-hidden" id="announcer" aria-live="polite"></div>
+
+  <noscript><p class="hint">This page needs JavaScript to draw the tree.</p></noscript>
+</body>
+</html>
